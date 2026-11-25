@@ -37,12 +37,12 @@ namespace MyLab.DbTest
             _dbManager = new TestDbManager(dataProvider, connectionString);
         }
 
-        Task IAsyncLifetime.InitializeAsync()
+        public virtual Task InitializeAsync()
         {
             return Task.CompletedTask;
         }
 
-        async Task IAsyncLifetime.DisposeAsync()
+        public virtual async Task DisposeAsync()
         {
             if (_dbManager != null)
                 await _dbManager.DisposeAsync();
