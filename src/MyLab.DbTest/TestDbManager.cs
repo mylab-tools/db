@@ -54,7 +54,15 @@ namespace MyLab.DbTest
             if (info.TraceInfoStep == TraceInfoStep.BeforeExecute)
             {
                 Debug.WriteLine(info.SqlText);
-                Output?.WriteLine(info.SqlText);
+                
+                try
+                {
+                    Output?.WriteLine(info.SqlText);
+                }
+                catch (InvalidOperationException e) when (e.Message == "There is no currently active test.") 
+                {
+                    //do nothing
+                }
             }
         }
 
