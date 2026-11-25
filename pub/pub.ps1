@@ -1,0 +1,1 @@
+pubnuget.ps1 $args[0] "..\src\MyLab.Db\MyLab.Db.csproj" "..\src\MyLab.DbTest\MyLab.DbTest.csproj"
