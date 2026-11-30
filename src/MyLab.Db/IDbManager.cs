@@ -21,6 +21,17 @@ namespace MyLab.Db
         /// </summary>
         /// <remarks>Use this to do one request to db without 'using' scope</remarks>
         DataContext DoOnce(string connectionStringName = null);
+
+        /// <summary>
+        /// Gets <see cref="DataConnection"/> to db with specified connection string.
+        /// </summary>
+        /// <remarks>Use this to get connection to do several requests to db in 'using' scope</remarks>
+        DataConnection UseCs(string connectionString);
+        /// <summary>
+        /// Gets connection to db with specified connection string 
+        /// </summary>
+        /// <remarks>Use this to do one request to db without 'using' scope</remarks>
+        DataContext DoOnceCs(string connectionString);
     }
 
     class DefaultDbManager : IDbManager
@@ -61,6 +72,22 @@ namespace MyLab.Db
             var cs = _connectionStringProvider.GetConnectionString(connectionStringName);
             var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, cs));
             
+            return new DataContext(dOpts);
+        }
+
+        public DataConnection UseCs(string connectionString)
+        {
+            var dbProvider = _providerSource.Provide(null);
+            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, connectionString));
+
+            return new DataConnection(dOpts);
+        }
+
+        public DataContext DoOnceCs(string connectionString)
+        {
+            var dbProvider = _providerSource.Provide(null);
+            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, connectionString));
+
             return new DataContext(dOpts);
         }
 
