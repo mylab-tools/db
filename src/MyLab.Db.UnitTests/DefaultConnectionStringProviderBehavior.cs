@@ -32,6 +32,19 @@ namespace MyLab.Db.UnitTests
         }
 
         [Fact]
+        public void ShouldProvideDefaultNamedConnectionString()
+        {
+            //Arrange
+            var csProvider = CreateProvider("named-simple.json");
+
+            //Act
+            var defaultCs = csProvider.GetConnectionString();
+
+            //Assert
+            Assert.Equal("default", defaultCs);
+        }
+
+        [Fact]
         public void ShouldThrowExceptionIfNotFound()
         {
             //Arrange

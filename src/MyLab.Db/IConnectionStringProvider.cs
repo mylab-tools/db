@@ -32,10 +32,20 @@ namespace MyLab.Db
             if (classicCs != null)
                 return classicCs;
 
-            var dbSection = _config.GetSection(
-                name != null 
-                    ? $"{_sectionName}:{name}"
-                    : _sectionName);
+            IConfigurationSection dbSection;
+
+            if (name != null)
+            {
+                dbSection = _config.GetSection($"{_sectionName}:{name}");
+            }
+            else
+            {
+                var defaultChildrenDbSection = _config.GetSection($"{_sectionName}:{ClassicDefaultCsName}");
+
+                dbSection = defaultChildrenDbSection.Exists() 
+                    ? defaultChildrenDbSection
+                    : _config.GetSection(_sectionName);
+            }
 
             if (dbSection.Exists())
             {
