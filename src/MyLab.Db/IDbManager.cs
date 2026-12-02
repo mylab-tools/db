@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using LinqToDB;
 using LinqToDB.Data;
 using Microsoft.Extensions.Logging;
@@ -15,23 +16,23 @@ namespace MyLab.Db
         /// Gets <see cref="DataConnection"/> to db with specified connection string name.
         /// </summary>
         /// <remarks>Use this to get connection to do several requests to db in 'using' scope</remarks>
-        DataConnection Use(string connectionStringName = null);
+        DataConnection Use(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null);
         /// <summary>
         /// Gets connection to db with specified connection string name
         /// </summary>
         /// <remarks>Use this to do one request to db without 'using' scope</remarks>
-        DataContext DoOnce(string connectionStringName = null);
+        DataContext DoOnce(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null);
 
         /// <summary>
         /// Gets <see cref="DataConnection"/> to db with specified connection string.
         /// </summary>
         /// <remarks>Use this to get connection to do several requests to db in 'using' scope</remarks>
-        DataConnection UseCs(string connectionString);
+        DataConnection UseCs(string connectionString, Func<DataOptions, DataOptions> configure = null);
         /// <summary>
         /// Gets connection to db with specified connection string 
         /// </summary>
         /// <remarks>Use this to do one request to db without 'using' scope</remarks>
-        DataContext DoOnceCs(string connectionString);
+        DataContext DoOnceCs(string connectionString, Func<DataOptions, DataOptions> configure = null);
     }
 
     class DefaultDbManager : IDbManager
@@ -57,36 +58,48 @@ namespace MyLab.Db
             DataConnection.TurnTraceSwitchOn();
         }
 
-        public DataConnection Use(string connectionStringName = null)
+        public DataConnection Use(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null)
         {
             var dbProvider = _providerSource.Provide(connectionStringName);
             var cs = _connectionStringProvider.GetConnectionString(connectionStringName);
-            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, cs));
-            
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, cs);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
+
             return new DataConnection(dOpts);
         }
 
-        public DataContext DoOnce(string connectionStringName = null)
+        public DataContext DoOnce(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null)
         {
             var dbProvider = _providerSource.Provide(connectionStringName);
             var cs = _connectionStringProvider.GetConnectionString(connectionStringName);
-            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, cs));
-            
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, cs);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
+
             return new DataContext(dOpts);
         }
 
-        public DataConnection UseCs(string connectionString)
+        public DataConnection UseCs(string connectionString, Func<DataOptions, DataOptions> configure = null)
         {
             var dbProvider = _providerSource.Provide(null);
-            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, connectionString));
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, connectionString);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
 
             return new DataConnection(dOpts);
         }
 
-        public DataContext DoOnceCs(string connectionString)
+        public DataContext DoOnceCs(string connectionString, Func<DataOptions, DataOptions> configure = null)
         {
             var dbProvider = _providerSource.Provide(null);
-            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, connectionString));
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, connectionString);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
 
             return new DataContext(dOpts);
         }

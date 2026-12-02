@@ -27,12 +27,14 @@ namespace MyLab.DbTest
             _dataProvider = dataProvider ?? throw new ArgumentNullException(nameof(dataProvider));
         }
 
-        public DataConnection Use(string connectionStringName = null)
+        public DataConnection Use(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null)
         {
             var dOpts = new DataOptions()
                 .UseConnectionString(_dataProvider, _connectionString)
                 .UseTracing(LogTraceInfo);
-            
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+
             var dc = new DataConnection(dOpts);
 
             _connections.Add(dc);
@@ -40,29 +42,31 @@ namespace MyLab.DbTest
             return dc;
         }
 
-        public DataContext DoOnce(string connectionStringName = null)
+        public DataContext DoOnce(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null)
         {
             var dOpts = new DataOptions()
                 .UseConnectionString(_dataProvider, _connectionString)
                 .UseTracing(LogTraceInfo);
 
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+
             return new DataContext(dOpts);
         }
 
-        public DataConnection UseCs(string connectionString)
+        public DataConnection UseCs(string connectionString, Func<DataOptions, DataOptions> configure = null)
         {
             if (_connectionString != connectionString)
                 throw new InvalidOperationException("Wrong connection string");
 
-            return Use();
+            return Use(configure: configure);
         }
 
-        public DataContext DoOnceCs(string connectionString)
+        public DataContext DoOnceCs(string connectionString, Func<DataOptions, DataOptions> configure = null)
         {
             if (_connectionString != connectionString)
                 throw new InvalidOperationException("Wrong connection string");
 
-            return DoOnce();
+            return DoOnce(configure: configure);
         }
 
         void LogTraceInfo(TraceInfo info)
