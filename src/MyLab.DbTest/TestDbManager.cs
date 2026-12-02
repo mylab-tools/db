@@ -29,9 +29,6 @@ namespace MyLab.DbTest
 
         public DataConnection Use(string connectionStringName = null)
         {
-            if (connectionStringName != null)
-                throw new InvalidOperationException("Only default connection string supported");
-
             var dOpts = new DataOptions()
                 .UseConnectionString(_dataProvider, _connectionString)
                 .UseTracing(LogTraceInfo);
@@ -45,9 +42,6 @@ namespace MyLab.DbTest
 
         public DataContext DoOnce(string connectionStringName = null)
         {
-            if (connectionStringName != null)
-                throw new InvalidOperationException("Only default connection string supported");
-
             var dOpts = new DataOptions()
                 .UseConnectionString(_dataProvider, _connectionString)
                 .UseTracing(LogTraceInfo);
