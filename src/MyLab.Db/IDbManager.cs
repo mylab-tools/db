@@ -2,8 +2,7 @@
 using System.Diagnostics;
 using LinqToDB;
 using LinqToDB.Data;
-using Microsoft.Extensions.Logging;
-using MyLab.Log.Dsl;
+using MyLab.Log.Fluent;
 
 namespace MyLab.Db
 {
@@ -39,16 +38,16 @@ namespace MyLab.Db
     {
         readonly IConnectionStringProvider _connectionStringProvider;
         readonly IDbProviderSource _providerSource;
-        readonly IDslLogger _log;
+        readonly IFluentLogger _log;
 
         public DefaultDbManager(
             IConnectionStringProvider connectionStringProvider, 
             IDbProviderSource providerSource,
-            ILogger<DefaultDbManager> logger = null)
+            IFluentLogger<DefaultDbManager> logger = null)
         {
             _connectionStringProvider = connectionStringProvider;
             _providerSource = providerSource;
-            _log = logger?.Dsl();
+            _log = logger;
 
             InitLogging();
         }
@@ -111,7 +110,7 @@ namespace MyLab.Db
                 if (ti.TraceInfoStep != TraceInfoStep.AfterExecute)
                     return;
 
-                DslExpression logRecord;
+                FluentLogExpression logRecord;
                 if (ti.TraceLevel == TraceLevel.Error)
                 {
                     logRecord = ti.Exception != null

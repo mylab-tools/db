@@ -1,38 +1,53 @@
 ﻿using System.Linq;
+using LinqToDB;
 using LinqToDB.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace MyLab.Db.UnitTests
 {
     public class DbToolsIntegrationBehavior
     {
+        readonly ITestOutputHelper _output;
+
+        public DbToolsIntegrationBehavior(ITestOutputHelper output)
+        {
+            _output = output;
+        }
+
         [Fact]
         public void ShouldProvideConnectionTools()
         {
-            //Arrange
+            // Arrange
+            const string value = "foo";
+
             var config = new ConfigurationBuilder()
                 .AddJsonFile("config\\sqlite.json")
                 .Build();
             var serviceProvider = new ServiceCollection()
+                .AddLogging(c => c
+                    .AddMyLabConsole()
+                    .AddXUnit(_output))
                 .AddDbTools(new DefaultSQLiteProvider())
                 .ConfigureDbTools(config)
                 .BuildServiceProvider();
 
             var serviceConsumer = ActivatorUtilities.CreateInstance<TestService>(serviceProvider);
 
-            //Act
-            var value = serviceConsumer.GetValue("foo");
+            // Act
+            var actual = serviceConsumer.GetValue(value);
 
-            //Assert
-            Assert.Equal("foo", value);
+            // Assert
+            Assert.Equal(value, actual);
         }
 
-        class TestService 
+        class TestService
         {
-            private readonly IConnectionStringProvider _connectionStringProvider;
-            private readonly IDbProviderSource _providerSource;
+            readonly IConnectionStringProvider _connectionStringProvider;
+            readonly IDbProviderSource _providerSource;
 
             public TestService(IConnectionStringProvider connectionStringProvider, IDbProviderSource providerSource)
             {
@@ -45,9 +60,9 @@ namespace MyLab.Db.UnitTests
                 var dbProvider = _providerSource.Provide(null);
                 var cs = _connectionStringProvider.GetConnectionString();
 
-                using var c= new DataConnection(dbProvider, cs);
+                using var connection = new DataConnection(new DataOptions().UseConnectionString(dbProvider, cs));
 
-                return c.Query<string>($"select \"{value}\";").First();
+                return connection.Query<string>($"select '{value}';").First();
             }
         }
     }

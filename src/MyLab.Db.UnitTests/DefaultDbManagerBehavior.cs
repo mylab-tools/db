@@ -1,57 +1,70 @@
 ﻿using System.Threading.Tasks;
 using LinqToDB;
 using LinqToDB.Async;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using MyLab.Log.Fluent;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace MyLab.Db.UnitTests
 {
-    public class DefaultDbManagerBehavior :IClassFixture<TestDbFixture>
+    public partial class DefaultDbManagerBehavior : IClassFixture<TestDbFixture>
     {
-        private readonly string _connectionString;
-
-        public DefaultDbManagerBehavior(TestDbFixture dbFixture, ITestOutputHelper output)
-        {
-            dbFixture.Output = output;
-            _connectionString = dbFixture.ConnectionString;
-        }
-
         [Fact]
         public async Task ShouldUseConnection()
         {
-            //Arrange
+            // Arrange
             IDbManager dbManager = CreateDbManager();
 
-            //Act
+            // Act
             await using var dc = dbManager.Use();
             var res = await dc
                     .GetTable<TestDbEntity>()
                     .FirstOrDefaultAsync(e => e.Id == 0);
 
-            //Assert
+            // Assert
             Assert.Equal("foo", res.Value);
         }
 
         [Fact]
         public async Task ShouldDoOnceRequest()
         {
-            //Arrange
+            // Arrange
             IDbManager dbManager = CreateDbManager();
 
-            //Act
+            // Act
             var res = await dbManager.DoOnce()
                 .GetTable<TestDbEntity>()
                 .FirstOrDefaultAsync(e => e.Id == 0);
 
-            //Assert
+            // Assert
             Assert.Equal("foo", res.Value);
         }
 
-        IDbManager CreateDbManager()
+        [Fact]
+        public async Task ShouldWriteQueryLog()
         {
-            var csProvider = new TestSingleCsProvider(_connectionString);
-            var dbProviderSource = new SingleDbProviderSource(new DefaultSQLiteProvider());
-            return new DefaultDbManager(csProvider, dbProviderSource);
+            // Arrange
+            var logs = new CollectingLoggerProvider();
+            var services = new ServiceCollection()
+                .AddLogging(logging => logging
+                    .AddMyLabConsole()
+                    .AddXUnit(_output)
+                    .AddProvider(logs)
+                    .SetMinimumLevel(LogLevel.Debug))
+                .AddFluentLoggger();
+            var provider = services.BuildServiceProvider();
+            var logger = provider.GetRequiredService<IFluentLogger<DefaultDbManager>>();
+            var dbManager = CreateDbManager(logger);
+
+            // Act
+            var res = await dbManager.DoOnce()
+                .GetTable<TestDbEntity>()
+                .FirstOrDefaultAsync(e => e.Id == 0);
+
+            // Assert
+            Assert.Equal("foo", res.Value);
+            Assert.Contains(logs.Messages, message => message.Contains("DB query") && message.Contains("SqlText"));
         }
     }
 }

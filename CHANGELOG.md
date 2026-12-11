@@ -4,6 +4,13 @@
 
 Формат лога изменений базируется на [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.7.0] - 2026-12-12
+
+### Изменено
+
+* Целевая платформа `netcoreapp3.1` -> `net10.0` (`MyLab.Db` `1.6.0`, `MyLab.DbTest` `1.2.0`)
+* Зависимость `MyLab.Log.Dsl` `3.1.2` заменена на `MyLab.Log` `4.0.1`. Логирование запросов получает `IFluentLogger<DefaultDbManager>` в конструкторе вместо `ILogger<>` и вызова `Dsl()`
+
 ## [1.5.6] - 2026-11-10
 
 ### Изменено
