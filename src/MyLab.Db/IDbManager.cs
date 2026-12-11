@@ -1,8 +1,8 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using LinqToDB;
 using LinqToDB.Data;
-using Microsoft.Extensions.Logging;
-using MyLab.Log.Dsl;
+using MyLab.Log.Fluent;
 
 namespace MyLab.Db
 {
@@ -15,28 +15,39 @@ namespace MyLab.Db
         /// Gets <see cref="DataConnection"/> to db with specified connection string name.
         /// </summary>
         /// <remarks>Use this to get connection to do several requests to db in 'using' scope</remarks>
-        DataConnection Use(string connectionStringName = null);
+        DataConnection Use(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null);
         /// <summary>
         /// Gets connection to db with specified connection string name
         /// </summary>
         /// <remarks>Use this to do one request to db without 'using' scope</remarks>
-        DataContext DoOnce(string connectionStringName = null);
+        DataContext DoOnce(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null);
+
+        /// <summary>
+        /// Gets <see cref="DataConnection"/> to db with specified connection string.
+        /// </summary>
+        /// <remarks>Use this to get connection to do several requests to db in 'using' scope</remarks>
+        DataConnection UseCs(string connectionString, Func<DataOptions, DataOptions> configure = null);
+        /// <summary>
+        /// Gets connection to db with specified connection string 
+        /// </summary>
+        /// <remarks>Use this to do one request to db without 'using' scope</remarks>
+        DataContext DoOnceCs(string connectionString, Func<DataOptions, DataOptions> configure = null);
     }
 
     class DefaultDbManager : IDbManager
     {
         readonly IConnectionStringProvider _connectionStringProvider;
         readonly IDbProviderSource _providerSource;
-        readonly IDslLogger _log;
+        readonly IFluentLogger _log;
 
         public DefaultDbManager(
             IConnectionStringProvider connectionStringProvider, 
             IDbProviderSource providerSource,
-            ILogger<DefaultDbManager> logger = null)
+            IFluentLogger<DefaultDbManager> logger = null)
         {
             _connectionStringProvider = connectionStringProvider;
             _providerSource = providerSource;
-            _log = logger?.Dsl();
+            _log = logger;
 
             InitLogging();
         }
@@ -46,21 +57,49 @@ namespace MyLab.Db
             DataConnection.TurnTraceSwitchOn();
         }
 
-        public DataConnection Use(string connectionStringName = null)
+        public DataConnection Use(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null)
         {
             var dbProvider = _providerSource.Provide(connectionStringName);
             var cs = _connectionStringProvider.GetConnectionString(connectionStringName);
-            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, cs));
-            
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, cs);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
+
             return new DataConnection(dOpts);
         }
 
-        public DataContext DoOnce(string connectionStringName = null)
+        public DataContext DoOnce(string connectionStringName = null, Func<DataOptions, DataOptions> configure = null)
         {
             var dbProvider = _providerSource.Provide(connectionStringName);
             var cs = _connectionStringProvider.GetConnectionString(connectionStringName);
-            var dOpts = AdviceTracing(new DataOptions().UseConnectionString(dbProvider, cs));
-            
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, cs);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
+
+            return new DataContext(dOpts);
+        }
+
+        public DataConnection UseCs(string connectionString, Func<DataOptions, DataOptions> configure = null)
+        {
+            var dbProvider = _providerSource.Provide(null);
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, connectionString);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
+
+            return new DataConnection(dOpts);
+        }
+
+        public DataContext DoOnceCs(string connectionString, Func<DataOptions, DataOptions> configure = null)
+        {
+            var dbProvider = _providerSource.Provide(null);
+            var dOpts = new DataOptions().UseConnectionString(dbProvider, connectionString);
+
+            dOpts = configure?.Invoke(dOpts) ?? dOpts;
+            dOpts = AdviceTracing(dOpts);
+
             return new DataContext(dOpts);
         }
 
@@ -71,7 +110,7 @@ namespace MyLab.Db
                 if (ti.TraceInfoStep != TraceInfoStep.AfterExecute)
                     return;
 
-                DslExpression logRecord;
+                FluentLogExpression logRecord;
                 if (ti.TraceLevel == TraceLevel.Error)
                 {
                     logRecord = ti.Exception != null

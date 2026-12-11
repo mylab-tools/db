@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.Extensions.Configuration;
-using MyLab.Db;
+﻿using Microsoft.Extensions.Configuration;
 using Xunit;
 
-namespace UnitTests
+namespace MyLab.Db.UnitTests
 {
     public class DefaultConnectionStringProviderBehavior
     {
@@ -33,6 +29,19 @@ namespace UnitTests
 
             //Assert
             Assert.Equal("bar", classicNamedCs);
+        }
+
+        [Fact]
+        public void ShouldProvideDefaultNamedConnectionString()
+        {
+            //Arrange
+            var csProvider = CreateProvider("named-simple.json");
+
+            //Act
+            var defaultCs = csProvider.GetConnectionString();
+
+            //Assert
+            Assert.Equal("default", defaultCs);
         }
 
         [Fact]
